@@ -1,0 +1,113 @@
+name: Site sync
+
+# Receives updates published through the control channel and commits them to
+# the site. Runs automatically every few minutes, or on demand from the
+# Actions tab ("Site sync" -> "Run workflow").
+
+on:
+  schedule:
+    - cron: "3-58/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout site
+        uses: actions/checkout@v4
+
+      - name: Apply pending update
+        env:
+          TOPIC: ${{ secrets.NTFY_TOPIC || 'j36m-38e5aa2f49a1483daec724431b27d0df' }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import zlib from 'node:zlib';
+          import { execSync } from 'node:child_process';
+
+          const topic = process.env.TOPIC;
+          const root = process.cwd();
+          const ALLOW = /^(index\.html|styles\.css|bloom\.js|main\.js|assets\/[A-Za-z0-9][A-Za-z0-9._\/-]*)$/;
+          const done = (msg) => { console.log(msg); process.exit(0); };
+
+          async function main() {
+            const res = await fetch(`https://ntfy.sh/${topic}/json?poll=1&since=all`, {
+              headers: { 'cache-control': 'no-cache' },
+              signal: AbortSignal.timeout(25000),
+            });
+            if (!res.ok) done(`ntfy poll failed with HTTP ${res.status}; will retry next run.`);
+            const events = (await res.text()).split('\n').filter(Boolean).map((line) => {
+              try { return JSON.parse(line); } catch { return null; }
+            }).filter(Boolean);
+
+            const updates = events.filter((e) =>
+              e.event === 'message' &&
+              typeof e.message === 'string' &&
+              /^J36M\|[a-z0-9]+\|/.test(e.message) &&
+              e.attachment && typeof e.attachment.url === 'string'
+            ).sort((a, b) => (a.time || 0) - (b.time || 0));
+
+            if (!updates.length) done('No pending update.');
+            const latest = updates[updates.length - 1];
+            console.log(`Found update ${latest.message} (${latest.time})`);
+
+            const att = await fetch(latest.attachment.url, { signal: AbortSignal.timeout(30000) });
+            if (!att.ok) done(`Attachment unavailable (HTTP ${att.status}); publish again.`);
+
+            let payload;
+            try {
+              payload = JSON.parse(zlib.gunzipSync(Buffer.from(await att.arrayBuffer())).toString('utf8'));
+            } catch (err) {
+              console.error(`Could not read payload: ${err.message}`);
+              process.exit(1);
+            }
+            if (!payload || typeof payload.files !== 'object' || payload.files === null) {
+              console.error('Payload has no files.');
+              process.exit(1);
+            }
+
+            let changed = 0;
+            const put = (rel, buf) => {
+              const target = path.join(root, rel);
+              fs.mkdirSync(path.dirname(target), { recursive: true });
+              if (fs.existsSync(target) && fs.readFileSync(target).equals(buf)) return;
+              fs.writeFileSync(target, buf);
+              console.log(`wrote ${rel} (${buf.length} bytes)`);
+              changed++;
+            };
+
+            for (const [rel, entry] of Object.entries(payload.files)) {
+              if (!ALLOW.test(rel) || rel.includes('..') || !entry) { console.log(`ignored ${rel}`); continue; }
+              const buf = entry.enc === 'base64'
+                ? Buffer.from(String(entry.data), 'base64')
+                : Buffer.from(String(entry.data), 'utf8');
+              put(rel, buf);
+            }
+
+            if (Array.isArray(payload.delete)) {
+              for (const rel of payload.delete) {
+                if (typeof rel !== 'string' || !/^assets\/[A-Za-z0-9][A-Za-z0-9._\/-]*$/.test(rel) || rel.includes('..')) continue;
+                const target = path.join(root, rel);
+                if (fs.existsSync(target)) { fs.rmSync(target); console.log(`removed ${rel}`); changed++; }
+              }
+            }
+
+            if (!changed) done('Site is already up to date.');
+            execSync('git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"', { stdio: 'inherit' });
+            execSync('git add -A', { stdio: 'inherit' });
+            execSync(`git commit -m "site update ${payload.rev || latest.time}"`, { stdio: 'inherit' });
+            execSync('git push origin HEAD:main', { stdio: 'inherit' });
+            console.log(`Published ${changed} change(s). GitHub Pages will refresh in about a minute.`);
+          }
+
+          main().catch((err) => { console.error(err); process.exit(1); });
+          NODE
