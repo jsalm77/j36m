@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#040203">
+  <meta name="color-scheme" content="dark">
+  <title>إلى مهوش — كل عام وأنتِ حبيبتي · 2027</title>
+  <meta name="description" content="رسالة حب إلى مهوش بمناسبة السنة الجديدة 2027: كل عام وأنتِ حبيبتي، وكل عام وأنتِ أجمل أقداري.">
+  <meta property="og:title" content="إلى مهوش — كل عام وأنتِ حبيبتي · 2027">
+  <meta property="og:description" content="إلى أجمل صدفة وأحلى أقداري… رسالة من القلب إلى مهوش.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23040203'/%3E%3Ctext x='32' y='46' font-size='38' text-anchor='middle' fill='%23f262a2'%3E%E2%99%A5%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#letter">تخطَّ إلى الرسالة</a>
+
+  <div class="scroll-progress" aria-hidden="true"><i id="scrollBar"></i></div>
+
+  <!-- ambient background: slow aurora, drifting ASCII dust, film grain -->
+  <div class="bg-scene" aria-hidden="true">
+    <div class="aurora aurora-1"></div>
+    <div class="aurora aurora-2"></div>
+    <div class="aurora aurora-3"></div>
+    <canvas id="ambient"></canvas>
+    <div class="grain"></div>
+    <div class="vignette"></div>
+  </div>
+  <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+
+  <header class="site-header" id="siteHeader">
+    <a class="brand" href="#top" aria-label="إلى مهوش — أعلى الصفحة">
+      <span class="brand-mark" aria-hidden="true">م</span>
+      <span class="brand-text">
+        <b>إلى مهوش</b>
+        <small>M × 2027</small>
+      </span>
+    </a>
+
+    <nav class="top-nav" aria-label="التنقل الرئيسي">
+      <a href="#letter">الرسالة</a>
+      <a href="#finale">الختام</a>
+    </nav>
+
+    <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="false" aria-label="تشغيل الهمس">
+      <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="sound-label">الهمس</span>
+    </button>
+  </header>
+
+  <main id="top">
+    <!-- ================================================================ HERO -->
+    <section class="hero" id="hero" aria-labelledby="heroTitle">
+      <div class="hero-copy">
+        <p class="eyebrow">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span>1 / 1 / 2027</span>
+          <span class="sep" aria-hidden="true"></span>
+          <span>12:00</span>
+          <span class="eyebrow-note">أول ليلة من السنة</span>
+        </p>
+
+        <p class="hero-kicker">إلى حبيبتي</p>
+        <h1 class="hero-title" id="heroTitle">
+          <span class="title-name">مهوش</span>
+          <span class="title-sub">السمحه</span>
+        </h1>
+        <p class="hero-tagline">إلى أجمل صدفة، وأحلى أقداري.</p>
+        <p class="hero-desc">وجودها في حياتي غيّر فيّ هلبا حاجات… وكل عام وأنتِ أجمل ما في أيامي.</p>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#letter">
+            <span>اقرأي الرسالة</span>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15m0 0-6-6m6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <button class="btn btn-ghost js-hearts" type="button" data-burst="hero">
+            <span>قلوب هلبا</span>
+            <span class="ico heart-ico" aria-hidden="true">♡</span>
+          </button>
+        </div>
+
+      </div>
+
+      <div class="hero-visual" id="heroVisual" aria-hidden="true">
+        <div class="visual-halo"></div>
+        <div class="visual-frame" id="visualFrame">
+          <canvas id="bloom" class="bloom-canvas"></canvas>
+        </div>
+      </div>
+
+      <a class="scroll-cue" href="#letter" aria-label="انزلي إلى الرسالة">
+        <span>اسحبي للأسفل</span>
+        <i class="scroll-line" aria-hidden="true"></i>
+      </a>
+    </section>
+
+    <!-- ============================================================= MARQUEE -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <div class="marquee-group">
+          <span>كل عام وأنتِ حبيبتي</span><i>✦</i>
+          <span>أجمل أقداري</span><i>♥</i>
+          <span>ديما ديما</span><i>✦</i>
+          <span>نحبك يا مهوش</span><i>♥</i>
+          <span>2027</span><i>✦</i>
+          <span>كل عام وأنتِ أجمل ما في أيامي</span><i>♥</i>
+        </div>
+        <div class="marquee-group">
+          <span>كل عام وأنتِ حبيبتي</span><i>✦</i>
+          <span>أجمل أقداري</span><i>♥</i>
+          <span>ديما ديما</span><i>✦</i>
+          <span>نحبك يا مهوش</span><i>♥</i>
+          <span>2027</span><i>✦</i>
+          <span>كل عام وأنتِ أجمل ما في أيامي</span><i>♥</i>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================== LETTER -->
+    <section class="letter-section" id="letter" aria-labelledby="letterHeading">
+      <div class="letter-layout">
+        <article class="letter" id="letterArticle">
+          <header class="letter-head" data-reveal>
+            <p class="section-label"><span>01</span> الرسالة</p>
+            <h2 class="sr-only" id="letterHeading">رسالة إلى مهوش</h2>
+            <div class="letter-date" dir="ltr">
+              <span>1 / 1 / 2027</span><i aria-hidden="true"></i><span>12:00</span>
+            </div>
+            <div class="heart-row" role="img" aria-label="أحد عشر قلباً">
+              <span style="--i:0" aria-hidden="true">❤️</span><span style="--i:1" aria-hidden="true">❤️</span><span style="--i:2" aria-hidden="true">❤️</span><span style="--i:3" aria-hidden="true">❤️</span><span style="--i:4" aria-hidden="true">❤️</span><span style="--i:5" aria-hidden="true">❤️</span><span style="--i:6" aria-hidden="true">❤️</span><span style="--i:7" aria-hidden="true">❤️</span><span style="--i:8" aria-hidden="true">❤️</span><span style="--i:9" aria-hidden="true">❤️</span><span style="--i:10" aria-hidden="true">❤️</span>
+            </div>
+          </header>
+
+          <div class="letter-body" id="letterBody">
+            <p class="p lead" id="beginning" data-reveal>إلى حبيبتي <span class="name">مهوش السمحه</span> إلى أجمل صدفة وأحلى أقداري إلى الإنسانة اللي وجودها في حياتي غيّر فيّ هلبا حاجات <span class="glow">كل عام وأنتِ حبيبتي</span> وكل عام وأنتِ <span class="glow">أجمل ما في أيامي</span> وكل عام وأنتِ <span class="glow">أقرب إنسانة لقلبي.</span> <span class="emoji">❤️🥺🥺❤️</span></p>
+
+            <p class="p" id="new-year" data-reveal>مع بداية سنة جديدة سنة 2027، حبيت نكون أول من يقول لك إنك مش مجرد شخص في حيات أنتِ <span class="glow">جزء من روحي وقطعة من قلبي</span> وأجمل تفصيلة في أيامي. سنة جديدة تبدأ، وأنا كل اللي نتمناه فيها إنك تقعدي معاي وإن ضحكتك ما تغيبش وإن قلبك ما يعرفش الحزن وإن ربي يكتبلنا <span class="soft">أيام أجمل من كل اللي فاتو</span></p>
+
+            <p class="p" id="mehooshti" data-reveal><span class="salutation">مهوشتي ،</span> يمكن الكلمات مهما كثرت ما تقدرش توصف مكانتك عندي ويمكن الكلام مهما كان حلو ما يوصلش حتى جزء بسيط من اللي نحسه تجاهك لكن حبيت نقول لك إن وجودك في حياتي <span class="glow">نعمة نحمد ربي عليها</span> وإنك من الناس اللي لما نفكر فيهم <span class="soft">نبتسم من غير ما نحس</span> واللي مجرد رسالة منهم تقدر تبدل يوم كامل واللي صوتهم يقدر يطمن قلبي.</p>
+
+            <p class="p p-card" id="always" data-reveal>نبيك تعرفي إنك مش مرتبطة عندي بتاريخ أو مناسبه مش نحبك بس في الأعياد والمناسبات أنا <span class="glow">نحبك في الأيام العادية</span> في الايام المش عاديه وفي أوقات الزعل والفرح وفي كل لحظة تمر عليّ ونلقى روحي نفكر فيك. <span class="glow">نحبك حتى في أبسط التفاصيل</span> في كلامك في ضحكتك في طريقتك وحتى في الحجات الصغيرة اللي يمكن أنتِ ما تنتبهيش ليها لكن عندي تعني هلبا.</p>
+
+            <p class="p" id="wishes" data-reveal>ومع دخول 2027، عندي أمنيات هلبا، لكن أجملها <span class="glow">ان نكونوا مع بعض،</span> نتجاوزوا كل الصعوبات ونضحكوا على كل الأيام الصعبة اللي مرت علينا، ونصنعوا ذكريات جديدة نحكوا عليها بعد سنين. نتمنى تكون سنة مليانة <span class="soft">تفاهم واهتمام وصدق</span> سنة ما يكونش فيها مكان للزعل الطويل ولا للبعد سنة نتعلموا فيها كيف نحافظوا على بعض أكثر وكيف نكونوا سند لبعض مهما كانت الظروف.</p>
+
+            <p class="p" id="sorry" data-reveal>ولو كان في السنة الماضية لحظات زعلتك مني، أو كلمة قلتها وما كانتش في مكانها، أو تصرف خلاك تحسي إني بعيد عليك نبيك <span class="glow">تسامحيني</span> لأن آخر حاجة نتمناها هي إني نكون سبب في دمعة من عيونك. أنا مش إنسان كامل وعندي أخطائي لكن عندي <span class="glow">قلب يحبك بصدق</span> وعنده رغبة دائمة إنه يتعلم كيف يسعدك ويحافظ عليك</p>
+
+            <p class="p p-promise" id="promise" data-reveal>وأوعدك إني نحاول كل يوم نكون أفضل ونخلي أفعالي تثبتلك حبّي ليك لأن الحب مش مجرد كلام حلو ينقال <span class="promise-line">الحب اهتمام وقت الانشغال واحتواء وقت التعب وصدق وقت الاختلاف ووفاء ❤️</span></p>
+
+            <p class="p" id="wish" data-reveal>يا مها، لو سألتيني شن أمنيتي في أول ليلة من 2027 بنقول لك <span class="glow">نبيك انتي تكوني ليا ان شاءالله</span> وتكوني بخير نبي قلبك مرتاح نبيك سعيدة، ونبي الأيام الجاية تجمعنا على كل خير. ونبي لما نوصلوا لنهاية السنة نقدروا نقولوا كملنا سنه حلوه مع بعض واإنا رغم كل شيء <span class="glow">اخترنا بعض وما تخليناش عن بعض.</span></p>
+
+            <p class="p" id="years" data-reveal>نتمنى تكون كل سنينك الجايه مليانة فرح ونتمنى نكون مع بعض ديما ، ونكون الشخص اللي تحكيله عن يومك بكل تفاصيله واللي تلجئي ليه لما تتعبي واللي تفرحي معاه لما تنجحي واللي تحسي معاه <span class="glow">إنك مش بروحك في هذا العالم.</span></p>
+
+            <p class="p" id="not-only" data-reveal>وفي النهاية مش حنقول لك مجرد كل عام وأنتِ بخير، لأنك تستاهلي <span class="soft">كلام أكبر من هكي بهلبا.</span></p>
+
+            <p class="p p-big" id="every-year" data-reveal>كل عام وأنتِ حبيبتي، وكل عام وأنتِ نبض قلبي وكل عام وأنتِ أجمل أقداري وكل عام وأنا نختارك من بين كل الناس <span class="glow">ونحبك أكثر من العام اللي قبله.</span></p>
+
+            <p class="p p-year" id="hello-2027" data-reveal><span class="year-old">وداعاً 2026</span> بكل ما فيها <span class="year-new">وأهلاً 2027</span> ويا رب تكون سنة تحقيق أمنياتنا، وسنة قربنا وسنة نكتبوا فيها أجمل فصول حكايتنا.</p>
+
+            <p class="p p-final-line" id="last" data-reveal><span class="glow">نحبك يا مهوش ،</span> واليوم وغدوة وفي كل سنة جاية، نتمنى نكونوا مع بعض. <span class="emoji">❤️</span> <span class="glow">ديما ديما</span></p>
+
+            <p class="final-wish" id="final-wish" data-reveal>سنة سعيدة يا أجمل ما في قلبي يا حبيبتي ويا أجمل بداية لكل عام. <span class="emoji">❤️🥹</span></p>
+          </div>
+
+          <footer class="letter-sign" data-reveal>
+            <span class="sign-line" aria-hidden="true"></span>
+            <span class="sign-meta">1 / 1 / 2027</span>
+            <span class="sign-heart" aria-hidden="true">♡</span>
+          </footer>
+        </article>
+
+        <aside class="letter-aside" aria-label="فهرس الرسالة">
+          <div class="aside-sticky">
+            <p class="aside-title">في هذه الرسالة</p>
+            <nav class="toc" id="toc" aria-label="أقسام الرسالة">
+              <a href="#beginning" class="is-active"><span>01</span> البداية</a>
+              <a href="#new-year"><span>02</span> سنة جديدة</a>
+              <a href="#wishes"><span>03</span> أمنياتنا</a>
+              <a href="#promise"><span>04</span> الوعد</a>
+              <a href="#every-year"><span>05</span> كل عام</a>
+              <a href="#finale"><span>06</span> الختام</a>
+              <i class="toc-progress" id="tocProgress" aria-hidden="true"></i>
+            </nav>
+            <div class="aside-note">
+              <span class="aside-note-dot" aria-hidden="true"></span>
+              <p>أول ليلة من 2027<br><b dir="ltr">12:00</b></p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================================================== FINALE -->
+    <section class="finale" id="finale" aria-labelledby="finaleTitle">
+      <div class="finale-glow" aria-hidden="true"></div>
+      <div class="finale-year" aria-hidden="true">2027</div>
+      <div class="finale-inner">
+        <p class="section-label center" data-reveal><span>02</span> الختام</p>
+        <h2 class="finale-title" id="finaleTitle" data-reveal>
+          <span class="finale-small">كل عام وأنتِ</span>
+          <em>حبيبتي</em>
+        </h2>
+        <p class="finale-sub" data-reveal>وكل عام وأنتِ أجمل أقداري <span class="dot" aria-hidden="true">·</span> <span class="glow">ديما ديما</span> <span class="emoji">❤️</span></p>
+
+        <div class="finale-actions" data-reveal>
+          <button class="btn btn-primary" id="copyBtn" type="button">
+            <span class="btn-label">انسخي الرسالة</span>
+            <svg class="ico ico-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15.5 5.5v-.3a2 2 0 0 0-2-2H6.5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <svg class="ico ico-check" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.3 4.3L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <a class="btn btn-ghost" href="#top">
+            <span>ارجعي للبداية</span>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5m0 0-6 6m6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+
+        <button class="seal js-hearts" type="button" data-burst="seal" aria-label="اضغطي على الختم لترسل لك قلوباً">
+          <span class="seal-ring" aria-hidden="true"></span>
+          <span class="seal-letter" aria-hidden="true">م</span>
+          <span class="seal-year" aria-hidden="true">2027</span>
+        </button>
+        <p class="seal-hint" data-reveal>اضغطي على الختم… هناك قلوب أكثر.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-brand">
+      <span class="brand-mark small" aria-hidden="true">م</span>
+      <span>إلى مهوش، بكل الحب</span>
+    </div>
+    <span class="footer-mid">صُنع خصيصاً لـ 1 / 1 / 2027</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+
+  <script src="bloom.js" defer></script>
+  <script src="main.js" defer></script>
+</body>
+</html>
