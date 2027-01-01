@@ -357,6 +357,259 @@
     });
   }, { passive: true });
 
+  /* ========================================================= secret gate */
+  (function initGate() {
+    const gate = $('#gate');
+    if (!gate) return;
+
+    const SECRET = '1005';
+    const STORE_KEY = 'mehoosh.gate.v1';
+    const digits = $$('.gate-digit', gate);
+    const pin = $('#gatePin', gate);
+    const form = $('#gateForm', gate);
+    const error = $('#gateError', gate);
+    const submit = $('#gateSubmit', gate);
+    const label = $('.gate-submit-label', gate);
+    const card = $('.gate-card', gate);
+    if (!digits.length || !pin || !form || !submit) return;
+
+    let autoTimer = 0;
+    let busy = false;
+    let unlocked = false;
+
+    function markPassed() {
+      unlocked = true;
+      docEl.classList.add('gate-passed');
+      gate.hidden = true;
+      gate.setAttribute('aria-hidden', 'true');
+    }
+
+    // Already unlocked on a previous visit (head script flagged it before paint).
+    if (docEl.classList.contains('gate-passed')) {
+      markPassed();
+      return;
+    }
+
+    // Keep the page behind the gate out of the tab order and screen readers.
+    const behind = $$('.skip-link, .site-header, #top, .site-footer');
+    behind.forEach(function (el) { el.inert = true; });
+
+    function value() {
+      return digits.map(function (d) { return d.value; }).join('');
+    }
+
+    function setError(message) {
+      if (!error) return;
+      error.textContent = message;
+      error.classList.toggle('is-visible', Boolean(message));
+    }
+
+    function shake() {
+      pin.classList.remove('is-wrong');
+      void pin.offsetWidth;
+      pin.classList.add('is-wrong');
+    }
+
+    function scheduleCheck(delay) {
+      clearTimeout(autoTimer);
+      if (value().length === 4) {
+        autoTimer = setTimeout(check, delay === undefined ? 150 : delay);
+      }
+    }
+
+    function fillFrom(start, chars) {
+      for (let i = 0; i < chars.length && start + i < digits.length; i++) {
+        digits[start + i].value = chars[i];
+        digits[start + i].classList.add('is-filled');
+      }
+      const next = Math.min(start + chars.length, digits.length - 1);
+      digits[next].focus();
+      if (digits[next].value) try { digits[next].select(); } catch (err) { /* noop */ }
+      scheduleCheck();
+    }
+
+    function clearInputs() {
+      digits.forEach(function (d) {
+        d.value = '';
+        d.readOnly = false;
+        d.classList.remove('is-filled');
+      });
+    }
+
+    function reject() {
+      if (busy || unlocked) return;
+      busy = true;
+      clearTimeout(autoTimer);
+      setError('الرمز غلط… جربي مرة ثانية 🤍');
+      shake();
+      digits.forEach(function (d) { d.readOnly = true; });
+      const wait = reduceMotion ? 30 : 460;
+      setTimeout(function () {
+        clearInputs();
+        pin.classList.remove('is-wrong');
+        busy = false;
+        if (finePointer) {
+          digits[0].focus();
+        } else {
+          digits[0].blur();
+          digits[digits.length - 1].blur();
+        }
+      }, wait);
+    }
+
+    function unlock() {
+      if (busy || unlocked) return;
+      unlocked = true;
+      clearTimeout(autoTimer);
+      setError('');
+      pin.classList.add('is-ok');
+      digits.forEach(function (d) { d.readOnly = true; d.blur(); });
+      submit.disabled = true;
+      submit.classList.add('is-ok');
+      if (label) label.textContent = 'أهلاً بيكِ 🤍';
+      try { localStorage.setItem(STORE_KEY, 'open'); } catch (err) { /* private mode */ }
+
+      const rect = card.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height * 0.42;
+      spawnFx(cx, cy, { count: 34, radius: 200, spread: Math.PI * 2, direction: 0, rise: 0.8, emojiChance: 0.3, duration: 1.25 });
+      spawnFx(cx, cy - 12, { count: 12, radius: 112, spread: 2.6, direction: -Math.PI / 2, rise: 1.2, emojiChance: 0.35, duration: 1.35 });
+
+      const tLeave = reduceMotion ? 40 : 420;
+      const tDone = reduceMotion ? 60 : 500;
+      setTimeout(function () { gate.classList.add('is-leaving'); }, tLeave);
+      setTimeout(function () {
+        behind.forEach(function (el) { el.inert = false; });
+        markPassed();
+        // Let the hero/bloom layouts re-measure now that the page is free.
+        window.dispatchEvent(new Event('resize'));
+      }, tLeave + tDone);
+    }
+
+    function check() {
+      if (busy || unlocked) return;
+      const code = value();
+      if (code.length < 4) return;
+      if (code === SECRET) unlock();
+      else reject();
+    }
+
+    digits.forEach(function (input, index) {
+      input.addEventListener('focus', function () {
+        if (input.value) {
+          try { input.select(); } catch (err) { /* noop */ }
+        }
+      });
+
+      input.addEventListener('input', function () {
+        if (unlocked || busy) return;
+        clearTimeout(autoTimer);
+        setError('');
+        let raw = input.value.replace(/[^0-9]/g, '');
+        if (raw.length > 1) {
+          // Autofill or IME that slipped past maxlength: spread it forward.
+          fillFrom(index, raw.slice(0, digits.length - index));
+          return;
+        }
+        input.value = raw;
+        input.classList.toggle('is-filled', raw.length === 1);
+        if (raw && index < digits.length - 1) {
+          const next = digits[index + 1];
+          next.focus();
+          try { next.select(); } catch (err) { /* noop */ }
+        }
+        scheduleCheck();
+      });
+
+      input.addEventListener('keydown', function (event) {
+        if (unlocked || busy) return;
+        const key = event.key;
+        if (key === 'Backspace') {
+          if (!input.value && index > 0) {
+            event.preventDefault();
+            const prev = digits[index - 1];
+            prev.value = '';
+            prev.classList.remove('is-filled');
+            prev.focus();
+            clearTimeout(autoTimer);
+          }
+          return;
+        }
+        if (key === 'ArrowLeft') {
+          if (index > 0) { event.preventDefault(); digits[index - 1].focus(); }
+          return;
+        }
+        if (key === 'ArrowRight') {
+          if (index < digits.length - 1) { event.preventDefault(); digits[index + 1].focus(); }
+          return;
+        }
+        if (key === 'Delete' || key === 'Tab' || key === 'Enter' || key === 'Escape') return;
+        if (/^[0-9]$/.test(key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          const selected = input.selectionStart !== input.selectionEnd;
+          if (input.value && !selected) {
+            // maxlength would swallow the key; overwrite the digit and move on.
+            event.preventDefault();
+            input.value = key;
+            input.classList.add('is-filled');
+            if (index < digits.length - 1) {
+              const next = digits[index + 1];
+              next.focus();
+              try { next.select(); } catch (err) { /* noop */ }
+            }
+            scheduleCheck();
+          }
+          return;
+        }
+        if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) event.preventDefault();
+      });
+
+      input.addEventListener('paste', function (event) {
+        if (unlocked || busy) return;
+        event.preventDefault();
+        const data = (event.clipboardData || window.clipboardData);
+        const text = data ? String(data.getData('text') || '') : '';
+        const nums = text.replace(/[^0-9]/g, '');
+        if (!nums) return;
+        clearTimeout(autoTimer);
+        setError('');
+        fillFrom(index, nums.slice(0, digits.length - index));
+      });
+    });
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (unlocked || busy) return;
+      clearTimeout(autoTimer);
+      const code = value();
+      if (code.length < 4) {
+        setError('اكتبي الأرقام الأربعة كاملة 🤍');
+        shake();
+        if (finePointer) {
+          const empty = digits.filter(function (d) { return !d.value; })[0];
+          if (empty) empty.focus();
+        }
+        return;
+      }
+      if (code === SECRET) unlock();
+      else reject();
+    });
+
+    // Clear the "incomplete" shake class if it was only for the submit warning.
+    pin.addEventListener('animationend', function () {
+      if (!busy) pin.classList.remove('is-wrong');
+    });
+
+    // Wait for the card's entrance, then put the cursor in the first box on desktop.
+    if (finePointer) {
+      setTimeout(function () {
+        if (!unlocked && !busy) {
+          digits[0].focus();
+          try { digits[0].select(); } catch (err) { /* noop */ }
+        }
+      }, reduceMotion ? 80 : 420);
+    }
+  })();
+
   /* ============================================================ copy text */
   const copyBtn = $('#copyBtn');
 
