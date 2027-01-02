@@ -1,6 +1,6 @@
 /* ==========================================================================
-   main.js — motion, sound, sparkles, copy button and the little details
-   that turn the letter into a small experience.
+   main.js — motion, sound, sparkles and the little details that turn the page
+   into a small experience. The app logic lives in assets/app.js.
    ========================================================================== */
 (function () {
   'use strict';
@@ -122,13 +122,6 @@
   /* ==================================================== header + progress */
   const header = $('#siteHeader');
   const scrollBar = $('#scrollBar');
-  const toc = $('#toc');
-  const tocProgress = $('#tocProgress');
-  const article = $('#letterArticle');
-  const tocLinks = toc ? $$('a', toc) : [];
-  const tocSections = tocLinks.map(function (link) {
-    return { link: link, el: $(link.getAttribute('href')) };
-  });
   let ticking = false;
 
   function updateScrollUI() {
@@ -138,26 +131,33 @@
     if (header) header.classList.toggle('is-scrolled', y > 24);
     if (scrollBar) scrollBar.style.transform = 'scaleX(' + (max > 0 ? clamp(y / max, 0, 1) : 0).toFixed(5) + ')';
 
-    if (tocLinks.length) {
-      const line = window.innerHeight * 0.38;
-      let active = 0;
-      for (let i = 0; i < tocSections.length; i++) {
-        const s = tocSections[i];
-        if (s.el && s.el.getBoundingClientRect().top <= line) active = i;
-      }
-      if (window.innerHeight + y >= docEl.scrollHeight - 4) active = tocSections.length - 1;
-      for (let i = 0; i < tocSections.length; i++) {
-        const isActive = i === active;
-        tocSections[i].link.classList.toggle('is-active', isActive);
-        if (isActive) tocSections[i].link.setAttribute('aria-current', 'location');
-        else tocSections[i].link.removeAttribute('aria-current');
-      }
-      if (article && tocProgress) {
-        const rect = article.getBoundingClientRect();
-        const total = Math.max(1, rect.height - window.innerHeight * 0.55);
-        const done = clamp((window.innerHeight * 0.46 - rect.top) / total, 0, 1);
-        tocProgress.style.height = (done * 100).toFixed(2) + '%';
-      }
+    const toc = $('#toc');
+    if (!toc) return;
+    const tocLinks = $$('a', toc);
+    if (!tocLinks.length) return;
+    const tocProgress = $('#tocProgress');
+    const article = $('#readerArticle');
+    const tocSections = tocLinks.map(function (link) {
+      return { link: link, el: $(link.getAttribute('href')) };
+    });
+    const line = window.innerHeight * 0.38;
+    let active = 0;
+    for (let i = 0; i < tocSections.length; i++) {
+      const s = tocSections[i];
+      if (s.el && s.el.getBoundingClientRect().top <= line) active = i;
+    }
+    if (window.innerHeight + y >= docEl.scrollHeight - 4) active = tocSections.length - 1;
+    for (let i = 0; i < tocSections.length; i++) {
+      const isActive = i === active;
+      tocSections[i].link.classList.toggle('is-active', isActive);
+      if (isActive) tocSections[i].link.setAttribute('aria-current', 'location');
+      else tocSections[i].link.removeAttribute('aria-current');
+    }
+    if (article && tocProgress) {
+      const rect = article.getBoundingClientRect();
+      const total = Math.max(1, rect.height - window.innerHeight * 0.55);
+      const done = clamp((window.innerHeight * 0.46 - rect.top) / total, 0, 1);
+      tocProgress.style.height = (done * 100).toFixed(2) + '%';
     }
   }
 
@@ -171,40 +171,46 @@
   window.addEventListener('resize', requestScrollUI);
   updateScrollUI();
 
-  /* TOC links: smooth scroll and a small sparkle trail at the click point. */
-  tocLinks.forEach(function (link) {
-    link.addEventListener('click', function () {
-      const target = $(link.getAttribute('href'));
-      if (!target) return;
-      // Let the browser handle focus/scroll; just close the active state lag.
-      setTimeout(requestScrollUI, 350);
-    });
-  });
 
   /* ============================================================== reveal */
-  (function initReveal() {
-    const items = $$('[data-reveal]');
+  const revealTargets = $$('[data-reveal]');
+  let revealObserver = null;
+
+  function ensureRevealObserver() {
+    if (revealObserver) return revealObserver;
+    revealObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        revealObserver.unobserve(entry.target);
+      });
+    }, { rootMargin: '0px 0px -7% 0px', threshold: 0.06 });
+    return revealObserver;
+  }
+
+  function refreshReveal(root) {
+    const ctx = root || document;
+    const items = $$('[data-reveal]:not(.is-visible)', ctx);
     if (!items.length) return;
     if (reduceMotion || !('IntersectionObserver' in window)) {
       items.forEach(function (el) { el.classList.add('is-visible'); });
       return;
     }
-    const observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add('is-visible');
-        observer.unobserve(entry.target);
-      });
-    }, { rootMargin: '0px 0px -7% 0px', threshold: 0.06 });
+    const observer = ensureRevealObserver();
     items.forEach(function (el) { observer.observe(el); });
     // Anything already in view on first paint should not wait for the observer.
     requestAnimationFrame(function () {
       items.forEach(function (el) {
         const r = el.getBoundingClientRect();
-        if (r.top < window.innerHeight * 0.94 && r.bottom > 0) el.classList.add('is-visible');
+        if (r.top < window.innerHeight * 0.94 && r.bottom > 0) {
+          el.classList.add('is-visible');
+          observer.unobserve(el);
+        }
       });
     });
-  })();
+  }
+
+  refreshReveal(document);
 
   /* ==================================================== parallax + cursor */
   (function initParallax() {
@@ -357,276 +363,7 @@
     });
   }, { passive: true });
 
-  /* ========================================================= secret gate */
-  (function initGate() {
-    const gate = $('#gate');
-    if (!gate) return;
-
-    const SECRET = '1005';
-    const STORE_KEY = 'mehoosh.gate.v1';
-    const digits = $$('.gate-digit', gate);
-    const pin = $('#gatePin', gate);
-    const form = $('#gateForm', gate);
-    const error = $('#gateError', gate);
-    const submit = $('#gateSubmit', gate);
-    const label = $('.gate-submit-label', gate);
-    const card = $('.gate-card', gate);
-    if (!digits.length || !pin || !form || !submit) return;
-
-    let autoTimer = 0;
-    let busy = false;
-    let unlocked = false;
-
-    function markPassed() {
-      unlocked = true;
-      docEl.classList.add('gate-passed');
-      gate.hidden = true;
-      gate.setAttribute('aria-hidden', 'true');
-    }
-
-    // Already unlocked on a previous visit (head script flagged it before paint).
-    if (docEl.classList.contains('gate-passed')) {
-      markPassed();
-      return;
-    }
-
-    // Keep the page behind the gate out of the tab order and screen readers.
-    const behind = $$('.skip-link, .site-header, #top, .site-footer');
-    behind.forEach(function (el) { el.inert = true; });
-
-    function value() {
-      return digits.map(function (d) { return d.value; }).join('');
-    }
-
-    function setError(message) {
-      if (!error) return;
-      error.textContent = message;
-      error.classList.toggle('is-visible', Boolean(message));
-    }
-
-    function shake() {
-      pin.classList.remove('is-wrong');
-      void pin.offsetWidth;
-      pin.classList.add('is-wrong');
-    }
-
-    function scheduleCheck(delay) {
-      clearTimeout(autoTimer);
-      if (value().length === 4) {
-        autoTimer = setTimeout(check, delay === undefined ? 150 : delay);
-      }
-    }
-
-    function fillFrom(start, chars) {
-      for (let i = 0; i < chars.length && start + i < digits.length; i++) {
-        digits[start + i].value = chars[i];
-        digits[start + i].classList.add('is-filled');
-      }
-      const next = Math.min(start + chars.length, digits.length - 1);
-      digits[next].focus();
-      if (digits[next].value) try { digits[next].select(); } catch (err) { /* noop */ }
-      scheduleCheck();
-    }
-
-    function clearInputs() {
-      digits.forEach(function (d) {
-        d.value = '';
-        d.readOnly = false;
-        d.classList.remove('is-filled');
-      });
-    }
-
-    function reject() {
-      if (busy || unlocked) return;
-      busy = true;
-      clearTimeout(autoTimer);
-      setError('الرمز غلط… جربي مرة ثانية 🤍');
-      shake();
-      digits.forEach(function (d) { d.readOnly = true; });
-      const wait = reduceMotion ? 30 : 460;
-      setTimeout(function () {
-        clearInputs();
-        pin.classList.remove('is-wrong');
-        busy = false;
-        if (finePointer) {
-          digits[0].focus();
-        } else {
-          digits[0].blur();
-          digits[digits.length - 1].blur();
-        }
-      }, wait);
-    }
-
-    function unlock() {
-      if (busy || unlocked) return;
-      unlocked = true;
-      clearTimeout(autoTimer);
-      setError('');
-      pin.classList.add('is-ok');
-      digits.forEach(function (d) { d.readOnly = true; d.blur(); });
-      submit.disabled = true;
-      submit.classList.add('is-ok');
-      if (label) label.textContent = 'أهلاً بيكِ 🤍';
-      try { localStorage.setItem(STORE_KEY, 'open'); } catch (err) { /* private mode */ }
-
-      const rect = card.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height * 0.42;
-      spawnFx(cx, cy, { count: 34, radius: 200, spread: Math.PI * 2, direction: 0, rise: 0.8, emojiChance: 0.3, duration: 1.25 });
-      spawnFx(cx, cy - 12, { count: 12, radius: 112, spread: 2.6, direction: -Math.PI / 2, rise: 1.2, emojiChance: 0.35, duration: 1.35 });
-
-      const tLeave = reduceMotion ? 40 : 420;
-      const tDone = reduceMotion ? 60 : 500;
-      setTimeout(function () { gate.classList.add('is-leaving'); }, tLeave);
-      setTimeout(function () {
-        behind.forEach(function (el) { el.inert = false; });
-        markPassed();
-        // Let the hero/bloom layouts re-measure now that the page is free.
-        window.dispatchEvent(new Event('resize'));
-      }, tLeave + tDone);
-    }
-
-    function check() {
-      if (busy || unlocked) return;
-      const code = value();
-      if (code.length < 4) return;
-      if (code === SECRET) unlock();
-      else reject();
-    }
-
-    digits.forEach(function (input, index) {
-      input.addEventListener('focus', function () {
-        if (input.value) {
-          try { input.select(); } catch (err) { /* noop */ }
-        }
-      });
-
-      input.addEventListener('input', function () {
-        if (unlocked || busy) return;
-        clearTimeout(autoTimer);
-        setError('');
-        let raw = input.value.replace(/[^0-9]/g, '');
-        if (raw.length > 1) {
-          // Autofill or IME that slipped past maxlength: spread it forward.
-          fillFrom(index, raw.slice(0, digits.length - index));
-          return;
-        }
-        input.value = raw;
-        input.classList.toggle('is-filled', raw.length === 1);
-        if (raw && index < digits.length - 1) {
-          const next = digits[index + 1];
-          next.focus();
-          try { next.select(); } catch (err) { /* noop */ }
-        }
-        scheduleCheck();
-      });
-
-      input.addEventListener('keydown', function (event) {
-        if (unlocked || busy) return;
-        const key = event.key;
-        if (key === 'Backspace') {
-          if (!input.value && index > 0) {
-            event.preventDefault();
-            const prev = digits[index - 1];
-            prev.value = '';
-            prev.classList.remove('is-filled');
-            prev.focus();
-            clearTimeout(autoTimer);
-          }
-          return;
-        }
-        if (key === 'ArrowLeft') {
-          if (index > 0) { event.preventDefault(); digits[index - 1].focus(); }
-          return;
-        }
-        if (key === 'ArrowRight') {
-          if (index < digits.length - 1) { event.preventDefault(); digits[index + 1].focus(); }
-          return;
-        }
-        if (key === 'Delete' || key === 'Tab' || key === 'Enter' || key === 'Escape') return;
-        if (/^[0-9]$/.test(key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
-          const selected = input.selectionStart !== input.selectionEnd;
-          if (input.value && !selected) {
-            // maxlength would swallow the key; overwrite the digit and move on.
-            event.preventDefault();
-            input.value = key;
-            input.classList.add('is-filled');
-            if (index < digits.length - 1) {
-              const next = digits[index + 1];
-              next.focus();
-              try { next.select(); } catch (err) { /* noop */ }
-            }
-            scheduleCheck();
-          }
-          return;
-        }
-        if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) event.preventDefault();
-      });
-
-      input.addEventListener('paste', function (event) {
-        if (unlocked || busy) return;
-        event.preventDefault();
-        const data = (event.clipboardData || window.clipboardData);
-        const text = data ? String(data.getData('text') || '') : '';
-        const nums = text.replace(/[^0-9]/g, '');
-        if (!nums) return;
-        clearTimeout(autoTimer);
-        setError('');
-        fillFrom(index, nums.slice(0, digits.length - index));
-      });
-    });
-
-    form.addEventListener('submit', function (event) {
-      event.preventDefault();
-      if (unlocked || busy) return;
-      clearTimeout(autoTimer);
-      const code = value();
-      if (code.length < 4) {
-        setError('اكتبي الأرقام الأربعة كاملة 🤍');
-        shake();
-        if (finePointer) {
-          const empty = digits.filter(function (d) { return !d.value; })[0];
-          if (empty) empty.focus();
-        }
-        return;
-      }
-      if (code === SECRET) unlock();
-      else reject();
-    });
-
-    // Clear the "incomplete" shake class if it was only for the submit warning.
-    pin.addEventListener('animationend', function () {
-      if (!busy) pin.classList.remove('is-wrong');
-    });
-
-    // Wait for the card's entrance, then put the cursor in the first box on desktop.
-    if (finePointer) {
-      setTimeout(function () {
-        if (!unlocked && !busy) {
-          digits[0].focus();
-          try { digits[0].select(); } catch (err) { /* noop */ }
-        }
-      }, reduceMotion ? 80 : 420);
-    }
-  })();
-
   /* ============================================================ copy text */
-  const copyBtn = $('#copyBtn');
-
-  function buildMessage() {
-    if (!letterBody) return '';
-    const paragraphs = $$('.p, .final-wish', letterBody).map(function (p) {
-      return (p.innerText || p.textContent || '')
-        .replace(/\u00a0/g, ' ')
-        .replace(/[ \t]+/g, ' ')
-        .replace(/\s*\n\s*/g, ' ')
-        .trim();
-    }).filter(Boolean);
-    const date = '1/1/2027                          12:00';
-    const hearts = new Array(12).join('❤️');
-    return '(' + date + '\n' + hearts + '\n' + paragraphs.join('\n\n') + ')';
-  }
-
   async function copyText(text) {
     try {
       if (navigator.clipboard && window.isSecureContext) {
@@ -654,29 +391,33 @@
     }
   }
 
-  if (copyBtn) {
-    const label = $('.btn-label', copyBtn);
-    let copyReset = 0;
-    copyBtn.addEventListener('click', async function () {
-      const text = buildMessage();
-      if (!text) return;
-      const ok = await copyText(text);
-      if (ok) {
-        copyBtn.classList.add('is-copied');
-        if (label) label.textContent = 'تم النسخ ✓';
-        showToast('تم نسخ الرسالة كاملة 🤍');
-        const rect = copyBtn.getBoundingClientRect();
-        if (!reduceMotion) spawnFx(rect.left + rect.width / 2, rect.top + rect.height / 2, { count: 12, radius: 105, spread: 2.4, direction: -Math.PI / 2, emojiChance: 0.3, duration: 1 });
-        clearTimeout(copyReset);
-        copyReset = setTimeout(function () {
-          copyBtn.classList.remove('is-copied');
-          if (label) label.textContent = 'انسخي الرسالة';
-        }, 2600);
-      } else {
-        showToast('تعذّر النسخ التلقائي… حدّدي النص وانسخيه يدوياً 🤍');
-      }
-    });
+  function buildMessage(bodyEl, datePart, timePart) {
+    if (!bodyEl) return '';
+    const paragraphs = $$('.p, .final-wish', bodyEl).map(function (p) {
+      return (p.innerText || p.textContent || '')
+        .replace(/\u00a0/g, ' ')
+        .replace(/[ \t]+/g, ' ')
+        .replace(/\s*\n\s*/g, ' ')
+        .trim();
+    }).filter(Boolean);
+    const date = (datePart || '1/1/2027') + '                          ' + (timePart || '12:00');
+    const hearts = new Array(12).join('❤️');
+    return '(' + date + '\n' + hearts + '\n' + paragraphs.join('\n\n') + ')';
   }
+
+  /* Small public surface for the app layer (gate, letters, game). */
+  window.MehooshUI = {
+    reduceMotion: reduceMotion,
+    finePointer: finePointer,
+    spawnFx: spawnFx,
+    showToast: showToast,
+    refreshReveal: refreshReveal,
+    updateScrollUI: updateScrollUI,
+    requestScrollUI: requestScrollUI,
+    copyText: copyText,
+    buildMessage: buildMessage
+  };
+
 
   /* ========================================================== ambient pad */
   (function initWhisper() {
